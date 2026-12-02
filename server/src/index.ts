@@ -1,19 +1,19 @@
 import "dotenv/config";
 import express from "express";
-import helmet from "helmet";
 import cors from "cors";
-import morgan from "morgan";
 import { connectDB } from "./db/connect.js";
 import { globalError, notFoundHandler } from "./utils/globalError.js";
+import { logger, httpLogger } from "./services/logger.service.js";
+import { security } from "./services/security.service.js";
 
 const app = express();
 
-app.use(helmet());
-app.use(cors());
-app.use(morgan("dev"));
+app.use(security);
+app.use(httpLogger);
 app.use(express.json());
+app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
 
-app.get("/health", (req, res) => {
+app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
 });
 
@@ -24,8 +24,8 @@ const PORT = process.env.PORT || 5000;
 
 try {
   await connectDB();
-  app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+  app.listen(PORT, () => logger.info(`Server running on port ${PORT}`));
 } catch (err) {
-  console.error("Failed to start server:", err.message);
+  logger.error({ err }, "Failed to start server");
   process.exit(1);
 }
